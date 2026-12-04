@@ -1,0 +1,75 @@
+{
+  "test": "02_linear_wave",
+  "passed": true,
+  "checks": [
+    {
+      "name": "PL: local order of convergence, N=64->128",
+      "value": 1.9020993017835055,
+      "threshold": "> 1.7",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "PL: L1-error slope vs N (N>=32)",
+      "value": -1.7869349455961465,
+      "threshold": "< -1.6",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "PC: L1-error slope vs N (N>=16), < -0.7",
+      "value": -0.7667487083139536,
+      "threshold": "< -0.7",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "PC: L1-error slope vs N (N>=16), > -1.3",
+      "value": -0.7667487083139536,
+      "threshold": "> -1.3",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "max over N of error(PL)/error(PC)",
+      "value": 0.3847622048437362,
+      "threshold": "< 1",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "PL N=128: |absorption factor / exp(-0.1) - 1|",
+      "value": 2.1727586394848508e-05,
+      "threshold": "< 0.001",
+      "passed": true,
+      "comment": ""
+    }
+  ],
+  "extra": {
+    "N": [
+      8,
+      16,
+      32,
+      64,
+      128
+    ],
+    "L1_PL": [
+      2.0792959720423304e-07,
+      5.351331982574037e-08,
+      2.3311701803619377e-08,
+      7.316794975684182e-09,
+      1.957635992601379e-09
+    ],
+    "L1_PC": [
+      5.404106603679529e-07,
+      4.1561874085187765e-07,
+      2.71100810702923e-07,
+      1.5704322046922832e-07,
+      8.479126782673401e-08
+    ],
+    "slope_PL_N32+": -1.7869349455961465,
+    "slope_PC_N16+": -0.7667487083139536,
+    "order_PL_64_128": 1.9020993017835055
+  },
+  "date": "2026-12-04 04:21:18"
+}

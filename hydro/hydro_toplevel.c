@@ -223,6 +223,10 @@ struct INPUT_STRUCT_NAME
 #if defined(RT_SOLVER_EXPLICIT) && defined(RT_COMPGRAD_EDDINGTON_TENSOR)
         MyDouble Rad_E_gamma_ET[N_RT_FREQ_BINS][3];
 #endif
+#ifdef M1RT_ORDER2
+        MyDouble Rad_E_density[N_RT_FREQ_BINS][3];
+        MyDouble Rad_FN[N_RT_FREQ_BINS][3];
+#endif
     } Gradients;
     MyLongDouble NV_T[3][3];
 
@@ -253,6 +257,10 @@ struct INPUT_STRUCT_NAME
 #endif
 #ifdef RT_EVOLVE_FLUX
     MyDouble Rad_Flux[N_RT_FREQ_BINS][3];
+#endif
+#ifdef M1RT_ORDER2
+    MyDouble Rad_FN[N_RT_FREQ_BINS];    /* reduced flux f=|F_r|/(c~ E_r) */
+    MyDouble TauCell[N_RT_FREQ_BINS];   /* optical depth of the cell */
 #endif
 #ifdef RT_INFRARED
     MyDouble Radiation_Temperature;
@@ -470,6 +478,9 @@ static inline void particle2in_hydra(struct INPUT_STRUCT_NAME *in, int i, int lo
 #if defined(RT_SOLVER_EXPLICIT) && defined(RT_COMPGRAD_EDDINGTON_TENSOR)
         for(j=0;j<N_RT_FREQ_BINS;j++) {in->Gradients.Rad_E_gamma_ET[j][k] = SphP[i].Gradients.Rad_E_gamma_ET[j][k];}
 #endif
+#ifdef M1RT_ORDER2
+        for(j=0;j<N_RT_FREQ_BINS;j++) {in->Gradients.Rad_E_density[j][k] = SphP[i].Gradients.Rad_E_density[j][k]; in->Gradients.Rad_FN[j][k] = SphP[i].Gradients.Rad_FN[j][k];}
+#endif
     }
     
 #ifdef RT_SOLVER_EXPLICIT
@@ -483,6 +494,10 @@ static inline void particle2in_hydra(struct INPUT_STRUCT_NAME *in, int i, int lo
 #endif
 #ifdef RT_EVOLVE_FLUX
         {int k_dir; for(k_dir=0;k_dir<3;k_dir++) in->Rad_Flux[k][k_dir] = SphP[i].Rad_Flux_Pred[k][k_dir];}
+#endif
+#ifdef M1RT_ORDER2
+        in->Rad_FN[k] = SphP[i].Rad_FN_Pred[k];
+        in->TauCell[k] = m1rt_cell_optical_depth(i,k);
 #endif
 #if defined(RT_EVOLVE_INTENSITIES)
         {int k_dir; for(k_dir=0;k_dir<N_RT_INTENSITY_BINS;k_dir++) {in->Rad_Intensity_Pred[k][k_dir] = SphP[i].Rad_Intensity_Pred[k][k_dir];}}
@@ -984,7 +999,7 @@ void hydro_force_initial_operations_preloop(void)
 #if defined(TURB_DIFF_METALS) || (defined(METALS) && defined(HYDRO_MESHLESS_FINITE_VOLUME))
             for(k=0;k<NUM_METAL_SPECIES+NUM_ADDITIONAL_PASSIVESCALAR_SPECIES_FOR_YIELDS_AND_DIFFUSION;k++) {SphP[i].Dyield[k] = 0;}
 #endif
-#if defined(RT_SOLVER_EXPLICIT)
+#if defined(RT_SOLVER_EXPLICIT) && !defined(RT_SUBCYCLING) /* with RT_SUBCYCLING the transport rates are computed (and zeroed) in radiation/rt_subcycling.c */
 #if defined(RT_EVOLVE_ENERGY)
             for(k=0;k<N_RT_FREQ_BINS;k++) {SphP[i].Dt_Rad_E_gamma[k] = 0;}
 #endif

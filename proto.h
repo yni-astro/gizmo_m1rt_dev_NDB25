@@ -857,6 +857,26 @@ void rt_update_driftkick(int i, double dt_entr, int mode);
 #ifdef RT_SOURCE_INJECTION
 void rt_source_injection(void);
 #endif
+#ifdef M1RT_ORDER2 /* M1RT_ORDER2 module (radiation/rt_m1_order2.c, rt_riemann.h, rt_subcycling.c, rt_free_surface.c) */
+double rt_kappa_R(int i, int k_freq);
+double rt_kappa_P(int i, int k_freq);
+double rt_kappa_scatter(int i, int k_freq);
+double m1rt_gas_temperature(double u_specific);
+double m1rt_cell_optical_depth(int i, int k_freq);
+void rt_reconstruct_face_states(double Q_i, MyFloat Grad_Q_i[3], double Q_j, MyFloat Grad_Q_j[3], double distance_from_i[3], double distance_from_j[3], double *Q_L, double *Q_R, int mode);
+void m1rt_eddington_tensor_from_moments(double Er, double Frx, double Fry, double Frz, double ET[6]);
+#ifdef M1RT_FIXED_RADIATION_BOUNDARY
+int m1rt_is_fixed_radiation_boundary_cell(int i);
+void m1rt_apply_fixed_radiation_boundary(int i, int mode);
+#endif
+#ifdef RT_SUBCYCLING
+void do_local_rt_subcycling(void);
+#endif
+#ifdef EDGEOUTFLOW
+void rt_solidangle_collection(void);
+void rt_apply_free_surface_outflow(int i, double dt_entr, int mode);
+#endif
+#endif
 
 #ifdef RADTRANSFER
 void rt_set_simple_inits(int RestartFlag);

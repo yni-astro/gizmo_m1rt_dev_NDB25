@@ -1,0 +1,111 @@
+{
+  "test": "06_m50_shock",
+  "passed": true,
+  "checks": [
+    {
+      "name": "Nsub=1: L1(T - analytic) / jump",
+      "value": 0.0010221342650894214,
+      "threshold": "< 0.02",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "Nsub=1: L1(Tr - analytic) / jump",
+      "value": 0.0012336102423096285,
+      "threshold": "< 0.02",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "Nsub=1: L1(F - analytic) / jump",
+      "value": 0.001781858412600061,
+      "threshold": "< 0.02",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "Nsub=1: L1(p - analytic) / jump",
+      "value": 0.001230280871197138,
+      "threshold": "< 0.02",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "Nsub=1: L1(rho - analytic) / jump",
+      "value": 0.001216062092726111,
+      "threshold": "< 0.02",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "Nsub=1: L1(v - analytic) / jump",
+      "value": 0.00039736596322585346,
+      "threshold": "< 0.02",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "Nsub=1: |shock displacement| (cm)",
+      "value": 6.499353100819505e-05,
+      "threshold": "< 0.01",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "Nsub=8: L1(T - analytic) / jump",
+      "value": 0.0010277582544191805,
+      "threshold": "< 0.02",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "Nsub=8: L1(Tr - analytic) / jump",
+      "value": 0.0012338363407959046,
+      "threshold": "< 0.02",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "Nsub=8: L1(F - analytic) / jump",
+      "value": 0.0015215459679877115,
+      "threshold": "< 0.02",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "Nsub=8: L1(p - analytic) / jump",
+      "value": 0.0010024974055814397,
+      "threshold": "< 0.02",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "Nsub=8: L1(rho - analytic) / jump",
+      "value": 0.0009909547405190801,
+      "threshold": "< 0.02",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "Nsub=8: L1(v - analytic) / jump",
+      "value": 0.0003729184063964688,
+      "threshold": "< 0.02",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "Nsub=8: |shock displacement| (cm)",
+      "value": 4.644266829112453e-06,
+      "threshold": "< 0.01",
+      "passed": true,
+      "comment": ""
+    }
+  ],
+  "extra": {
+    "N_particles": 3000,
+    "T1": 85.51552836862503,
+    "rho0_cgs": 0.7360341061286211,
+    "T0_K": 1306611.1481251398
+  },
+  "date": "2026-12-04 04:48:15"
+}

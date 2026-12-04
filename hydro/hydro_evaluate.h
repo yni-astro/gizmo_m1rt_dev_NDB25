@@ -367,6 +367,10 @@ int hydro_force_evaluate(int target, int mode, int *exportflag, int *exportnodec
 #ifdef RT_SOLVER_EXPLICIT
 #if defined(RT_EVOLVE_INTENSITIES)
 #include "../radiation/rt_direct_ray_transport.h"
+#elif defined(M1RT_ORDER2)
+#if !defined(RT_SUBCYCLING) /* with RT_SUBCYCLING the radiation transport is computed in a separate radiation-only loop (radiation/rt_subcycling.c) */
+#include "../radiation/rt_riemann.h" /* M1RT_ORDER2: HLL/GLF + piecewise-linear M1 transport */
+#endif
 #else
 #include "../radiation/rt_diffusion_explicit.h"
 #endif

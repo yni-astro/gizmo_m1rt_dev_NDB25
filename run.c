@@ -42,6 +42,12 @@ void run(void)
         compute_grav_accelerations();	/* compute gravitational accelerations for synchronous particles */
 
         compute_hydro_densities_and_forces();	/* densities, gradients, & hydro-accels for synchronous particles */
+#ifdef EDGEOUTFLOW
+        rt_solidangle_collection(); /* M1RT_ORDER2: solid angle covered by the faces of each active cell (free-surface outflow); needs the MFM face matrices from the gradient loop */
+#endif
+#ifdef RT_SUBCYCLING
+        do_local_rt_subcycling(); /* M1RT_ORDER2: radiation transport (+ intermediate implicit source substeps) in a radiation-only loop, N_RT_Subcycles substeps per gas step */
+#endif
 
         calculate_non_standard_physics();	/* source terms are here treated in a strang-split fashion */
     }
@@ -121,6 +127,12 @@ void run(void)
 #endif
 
         compute_hydro_densities_and_forces();	/* densities, gradients, & hydro-accels for synchronous particles */
+#ifdef EDGEOUTFLOW
+        rt_solidangle_collection(); /* M1RT_ORDER2: solid angle covered by the faces of each active cell (free-surface outflow); needs the MFM face matrices from the gradient loop */
+#endif
+#ifdef RT_SUBCYCLING
+        do_local_rt_subcycling(); /* M1RT_ORDER2: radiation transport (+ intermediate implicit source substeps) in a radiation-only loop, N_RT_Subcycles substeps per gas step */
+#endif
         
 #ifdef PARTICLE_MERGE_SPLIT_EVERY_TIMESTEP // do merge/split routines every single timestep - need to do it here if we didn't do it during domain decomp on a coarse timestep
         if(!reconstructed_tree)

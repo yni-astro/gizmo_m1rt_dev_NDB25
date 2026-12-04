@@ -557,12 +557,56 @@ extern struct Chimes_depletion_data_structure *ChimesDepletionData;
 #define RT_DIFFUSION_CG // use our implicit solver [will crash with any other modules, hence checking this before the others below]
 #endif
 
+/* ------------------------------------------------------------------------------------------------------------------------
+   M1RT_ORDER2: M1 radiation-hydrodynamics module of Ni, Deng & Bai (2025, ApJ 995, 96) and its 2026 extensions:
+     - explicit HLL (or GLF) Riemann solver with piecewise-linear reconstruction of (E_r, f=|F_r|/(c~ E_r)) on MFM faces
+     - implicit (backward-Euler) radiation-matter coupling including all O(v/c) terms and the momentum exchange;
+       total energy and momentum are conserved by each local source update
+     - optional geometric free-surface radiation outflow (EDGEOUTFLOW) and radiation subcycling (RT_SUBCYCLING)
+   The module evolves a single grey 'thermal' band (RT_DISK_GAS). See docs/M1RT_MODULE.md for details.
+   ------------------------------------------------------------------------------------------------------------------------ */
+#if defined(M1RT_ORDER2)
+#if !defined(RT_M1)
+#error "M1RT_ORDER2 requires RT_M1 to be enabled"
+#endif
+#if !defined(HYDRO_MESHLESS_FINITE_MASS)
+#error "M1RT_ORDER2 is implemented and tested only for HYDRO_MESHLESS_FINITE_MASS (MFM)"
+#endif
+#ifndef RT_DISK_GAS
+#define RT_DISK_GAS /* the single grey thermal band evolved by this module */
+#endif
+#ifndef RT_DISABLE_RAD_PRESSURE
+#define RT_DISABLE_RAD_PRESSURE /* the radiation-gas momentum exchange is part of the implicit source update: the generic explicit radiation-pressure force would double-count it */
+#endif
+#ifndef RT_SOURCES
+#define RT_SOURCES 0 /* thermal emission of the gas is part of the implicit source update; no other particle types act as sources */
+#endif
+#if (RT_SOURCES != 0)
+#error "M1RT_ORDER2 does not support particle radiation sources: set RT_SOURCES=0 (gas emission is handled by the implicit source update)"
+#endif
+#ifndef M1RT_SLOPE_LIMITER_TOLERANCE
+#define M1RT_SLOPE_LIMITER_TOLERANCE (SLOPE_LIMITER_TOLERANCE) /* pair-wise face limiter of the radiation reconstruction: 0=strict, 1=GIZMO default, 2=aggressive */
+#endif
+#ifndef M1RT_MEAN_MOLECULAR_WEIGHT
+#define M1RT_MEAN_MOLECULAR_WEIGHT (4./(3.+5.*HYDROGEN_MASSFRAC)) /* mean molecular weight used to convert u <-> T in the radiation-matter coupling [default = fully-ionized H+He, as GIZMO's default without COOLING] */
+#endif
+#ifndef OUTPUT_RT_RAD_FLUX
+#define OUTPUT_RT_RAD_FLUX /* the flux is part of the evolved state: always write it (and allow reading it back from snapshots/ICs) */
+#endif
+#else
+#if defined(RT_DISK_GAS) || defined(RT_SUBCYCLING) || defined(EDGEOUTFLOW) || defined(READ_RT_FROM_IC) || defined(M1RT_USE_HLL_RIEMANNSOLVER) || defined(M1RT_PIECEWISE_CONSTANT) || defined(M1RT_EDDINGTON_APPROXIMATION) || defined(M1RT_FIXED_RADIATION_BOUNDARY)
+#error "RT_DISK_GAS, RT_SUBCYCLING, EDGEOUTFLOW, READ_RT_FROM_IC, M1RT_USE_HLL_RIEMANNSOLVER, M1RT_PIECEWISE_CONSTANT, M1RT_EDDINGTON_APPROXIMATION and M1RT_FIXED_RADIATION_BOUNDARY are options of the M1RT_ORDER2 module: enable M1RT_ORDER2 (and RT_M1)"
+#endif
+#endif
+
 /* options for FLD or OTVET or M1 or Ray/Rad_Intensity modules */
 #if defined(RT_OTVET) || defined(RT_FLUXLIMITEDDIFFUSION) || defined(RT_M1) || defined(RT_LOCALRAYGRID)
 #ifndef RADTRANSFER
 #define RADTRANSFER // RADTRANSFER is ON, obviously
 #endif
+#if !defined(M1RT_ORDER2) /* M1RT_ORDER2 computes the gas emission inside its implicit source update, and has no particle sources */
 #define RT_SOURCE_INJECTION // need source injection enabled to define emissivity
+#endif
 #if !defined(RT_DIFFUSION_CG)
 #define RT_SOLVER_EXPLICIT // default to explicit solutions (much more accurate/flexible)
 #endif
@@ -1007,17 +1051,26 @@ static MPI_Datatype MPI_TYPE_TIME = MPI_INT;
 #define RT_FREQ_BIN_GENERIC_USER_FREQ (RT_FREQ_BIN_FREEFREE+1)
 #endif
 
+#ifndef RT_DISK_GAS /* single grey 'thermal' band of the M1RT_ORDER2 module (frequency-integrated gas emission/absorption) */
+#define RT_FREQ_BIN_DISK_GAS (RT_FREQ_BIN_GENERIC_USER_FREQ+0)
+#else
+#define RT_FREQ_BIN_DISK_GAS (RT_FREQ_BIN_GENERIC_USER_FREQ+1)
+#endif
 
 
 /* be sure to add all new wavebands to these lists, or else we will run into problems */
 /* ALSO, the IR bin here should be the last bin: add additional bins ABOVE this line */
 #ifndef RT_INFRARED
-#define RT_FREQ_BIN_INFRARED (RT_FREQ_BIN_GENERIC_USER_FREQ+0)
+#define RT_FREQ_BIN_INFRARED (RT_FREQ_BIN_DISK_GAS+0)
 #else
-#define RT_FREQ_BIN_INFRARED (RT_FREQ_BIN_GENERIC_USER_FREQ+1)
+#define RT_FREQ_BIN_INFRARED (RT_FREQ_BIN_DISK_GAS+1)
 #endif
 
 #define N_RT_FREQ_BINS (RT_FREQ_BIN_INFRARED+1)
+
+#if defined(M1RT_ORDER2) && (N_RT_FREQ_BINS != 1)
+#error "M1RT_ORDER2 evolves exactly one grey band (RT_DISK_GAS): do not enable other RT frequency bands together with it"
+#endif
 
 #endif // #if defined(RADTRANSFER) || defined(RT_USE_GRAVTREE)
 
@@ -1172,6 +1225,13 @@ typedef unsigned long long peano1D;
 #define RSOL_CORRECTION_FACTOR_FOR_VELOCITY_TERMS (0) /* this prefactor goes in front of various terms which vanish in the comoving frame RHD equations */
 #else
 #define RSOL_CORRECTION_FACTOR_FOR_VELOCITY_TERMS ((C_LIGHT_CODE_REDUCED)/(C_LIGHT_CODE)) /* these terms in the mixed-frame equations need to be multiplied by c_reduced/c */
+#endif
+
+#ifdef M1RT_ORDER2
+#define M1RT_A_RAD_CGS          (7.565733e-15) /* radiation constant a_R = 4 sigma_SB / c [erg cm^-3 K^-4] */
+#define M1RT_A_RAD_CODE         ((M1RT_A_RAD_CGS)*(UNIT_LENGTH_IN_CGS)*(UNIT_LENGTH_IN_CGS)*(UNIT_LENGTH_IN_CGS)/(UNIT_ENERGY_IN_CGS)) /* a_R in code units (energy/volume/K^4, temperature kept in K) */
+#define M1RT_E_INFLATION        ((C_LIGHT_CODE)/(C_LIGHT_CODE_REDUCED)) /* M1RT_ORDER2 evolves E_r = (c/c~) E_phys internally (Ni+2025 eq. 6); ICs and snapshots use E_phys */
+#define M1RT_U_TO_TEMP          ((M1RT_MEAN_MOLECULAR_WEIGHT)*((GAMMA_DEFAULT)-1.)*(U_TO_TEMP_UNITS)) /* T[K] = M1RT_U_TO_TEMP * (specific internal energy in code units) */
 #endif
 
 
@@ -2104,6 +2164,23 @@ extern struct global_data_all_processes
     integertime Radiation_Ti_begstep;
     integertime Radiation_Ti_endstep;
 #endif
+#ifdef M1RT_ORDER2
+    double M1RT_Kappa_Absorption;           /*!< grey absorption opacity (Planck = energy = flux mean) at the reference state [cm^2/g] */
+    double M1RT_Kappa_Scattering;           /*!< grey (isotropic, elastic) scattering opacity at the reference state [cm^2/g] */
+    double M1RT_Kappa_Density_Ref;          /*!< reference density of the power-law opacity law [g/cm^3] */
+    double M1RT_Kappa_Density_Index;        /*!< kappa ~ (rho/rho_ref)^index */
+    double M1RT_Kappa_Temperature_Ref;      /*!< reference gas temperature of the power-law opacity law [K] */
+    double M1RT_Kappa_Temperature_Index;    /*!< kappa ~ (T/T_ref)^index */
+#endif
+#ifdef RT_SUBCYCLING
+    int N_RT_Subcycles;                     /*!< number of radiation substeps (transport + implicit source) per gas timestep; =1 is the standard scheme */
+#endif
+#ifdef M1RT_FIXED_RADIATION_BOUNDARY
+    int M1RT_BoundaryParticle_MaxID;        /*!< gas cells with 0 < ID <= this value keep the radiation state (E_r, F_r) they were initialized with */
+#endif
+#ifdef EDGEOUTFLOW
+    double EdgeOutflow_MinOpenSolidAngle;   /*!< uncovered solid angles below this value (in units of pi) are treated as closed (noise of the face-cone sum) */
+#endif
 #ifdef RT_EVOLVE_INTENSITIES
     double Rad_Intensity_Direction[N_RT_INTENSITY_BINS][3];
 #endif
@@ -2931,6 +3008,10 @@ extern struct gas_cell_data
 #ifdef RT_COMPGRAD_EDDINGTON_TENSOR
         MyDouble Rad_E_gamma_ET[N_RT_FREQ_BINS][3];
 #endif
+#ifdef M1RT_ORDER2
+        MyDouble Rad_E_density[N_RT_FREQ_BINS][3]; /*!< gradient of the radiation energy density E_r (for face reconstruction) */
+        MyDouble Rad_FN[N_RT_FREQ_BINS][3];        /*!< gradient of the reduced flux f = |F_r|/(c~ E_r) (for face reconstruction) */
+#endif
     } Gradients;
     MyLongDouble NV_T[3][3];        /*!< holds the tensor used for gradient estimation */
     MyLongDouble ConditionNumber;   /*!< condition number of the gradient matrix: needed to ensure stability */
@@ -3105,6 +3186,18 @@ extern struct gas_cell_data
     MyFloat Dt_Rad_Flux[N_RT_FREQ_BINS][3]; /*!< time derivative of photon energy flux density */
 #else
 #define Rad_Flux_Pred Rad_Flux
+#endif
+#ifdef M1RT_ORDER2
+    MyFloat Rad_FN[N_RT_FREQ_BINS];         /*!< reduced flux f = |F_r|/(c~ E_r) in [0,1] (reconstructed at faces) */
+    MyFloat Rad_FN_Pred[N_RT_FREQ_BINS];    /*!< predicted value of Rad_FN */
+#endif
+#ifdef M1RT_FIXED_RADIATION_BOUNDARY
+    MyFloat Rad_E_density_BC[N_RT_FREQ_BINS];  /*!< fixed radiation energy density (code units, inflated) of boundary cells */
+    MyFloat Rad_Flux_density_BC[N_RT_FREQ_BINS][3]; /*!< fixed radiation flux (code units) of boundary cells */
+#endif
+#ifdef EDGEOUTFLOW
+    MyFloat SolidAngleSum_Around_Cell;      /*!< sum of the solid angles Omega_ij subtended (at the cell) by its faces: ~4pi for interior cells */
+    MyFloat SolidAngle_Normal_Out[3];       /*!< unit vector pointing from the cell into the uncovered solid angle (free-surface normal) */
 #endif
 #ifdef RT_EVOLVE_ENERGY
     MyFloat Rad_E_gamma_Pred[N_RT_FREQ_BINS]; /*!< predicted Rad_E_gamma for drift operations (needed for adaptive timestepping) */
@@ -3572,6 +3665,8 @@ enum iofields
   IO_RAD_ACCEL,
   IO_RAD_FLUX,
   IO_EDDINGTON_TENSOR,
+  IO_RT_SOLIDANGLE,
+  IO_RT_SOLIDANGLE_NORMAL,
   IO_LAST_CAUSTIC,
   IO_SHEET_ORIENTATION,
   IO_INIT_DENSITY,

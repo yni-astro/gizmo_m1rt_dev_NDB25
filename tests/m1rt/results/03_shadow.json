@@ -1,0 +1,59 @@
+{
+  "test": "03_shadow",
+  "passed": true,
+  "checks": [
+    {
+      "name": "HLL-PL: max |T_rad/T_exact - 1| in the lit region (y<0.02)",
+      "value": 0.0017584396242582567,
+      "threshold": "< 0.03",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "HLL-PL: max T_rad in the shadow core (|y-0.12|<0.02) / 1740 K",
+      "value": 0.01503912937159901,
+      "threshold": "< 0.2",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "HLL-PL: |y50(sim) - y50(exact)| of the shadow edge",
+      "value": 0.007136573344096828,
+      "threshold": "< 0.015",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "L1(HLL-PL) / L1(HLL-PC)",
+      "value": 0.5571706820105532,
+      "threshold": "< 1",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "L1(HLL-PC) / L1(GLF-PC)",
+      "value": 0.485205632436408,
+      "threshold": "< 1",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "L1(GLF-PL) / L1(GLF-PC)",
+      "value": 0.4000648897976096,
+      "threshold": "< 1",
+      "passed": true,
+      "comment": ""
+    }
+  ],
+  "extra": {
+    "L1_over_T_beam": {
+      "HLL-PL": 0.0991605761075847,
+      "HLL-PC": 0.1779716329469513,
+      "GLF-PL": 0.14674232317646135,
+      "GLF-PC": 0.36679630459623036
+    },
+    "y50_sim": 0.056885105588698505,
+    "y50_exact": 0.04974853224460168
+  },
+  "date": "2026-12-04 04:47:36"
+}

@@ -94,6 +94,10 @@ struct Quantities_for_Gradients
     MyFloat Rad_E_gamma[N_RT_FREQ_BINS];
     MyFloat Rad_E_gamma_ET[N_RT_FREQ_BINS][6];
 #endif
+#ifdef M1RT_ORDER2
+    MyFloat Rad_E_density[N_RT_FREQ_BINS]; /* radiation energy (E_r*V) of the cell; divided by the volume where used */
+    MyFloat Rad_FN[N_RT_FREQ_BINS];        /* reduced flux f=|F_r|/(c~ E_r) */
+#endif
 #ifdef DOGRAD_INTERNAL_ENERGY
     MyDouble InternalEnergy;
 #endif
@@ -317,6 +321,9 @@ static inline void particle2in_GasGrad(struct GasGraddata_in *in, int i, int gra
         	int k_et; for(k_et = 0; k_et < 6; k_et++) {in->GQuant.Rad_E_gamma_ET[k][k_et] = SphP[i].ET[k][k_et];}
         }
 #endif
+#ifdef M1RT_ORDER2 /* quantities reconstructed at faces by the M1RT_ORDER2 transport: E_r and f=|F_r|/(c~ E_r) */
+        for(k = 0; k < N_RT_FREQ_BINS; k++) {in->GQuant.Rad_E_density[k] = SphP[i].Rad_E_gamma_Pred[k]; in->GQuant.Rad_FN[k] = SphP[i].Rad_FN_Pred[k];}
+#endif
 #ifdef DOGRAD_INTERNAL_ENERGY
         in->GQuant.InternalEnergy = SphP[i].InternalEnergyPred;
 #endif
@@ -523,6 +530,17 @@ static inline void out2particle_GasGrad(struct GasGraddata_out *out, int i, int 
         	}
         }
 #endif
+#ifdef M1RT_ORDER2
+        for(j=0;j<N_RT_FREQ_BINS;j++)
+        {
+            MAX_ADD(GasGradDataPasser[i].Maxima.Rad_E_density[j],out->Maxima.Rad_E_density[j],mode);
+            MIN_ADD(GasGradDataPasser[i].Minima.Rad_E_density[j],out->Minima.Rad_E_density[j],mode);
+            for(k=0;k<3;k++) {ASSIGN_ADD_PRESET(SphP[i].Gradients.Rad_E_density[j][k],out->Gradients[k].Rad_E_density[j],mode);}
+            MAX_ADD(GasGradDataPasser[i].Maxima.Rad_FN[j],out->Maxima.Rad_FN[j],mode);
+            MIN_ADD(GasGradDataPasser[i].Minima.Rad_FN[j],out->Minima.Rad_FN[j],mode);
+            for(k=0;k<3;k++) {ASSIGN_ADD_PRESET(SphP[i].Gradients.Rad_FN[j][k],out->Gradients[k].Rad_FN[j],mode);}
+        }
+#endif
         
 #if defined(ADAPTIVE_GRAVSOFT_FORGAS) || (ADAPTIVE_GRAVSOFT_FORALL & 1)
         ASSIGN_ADD_PRESET(PPPZ[i].AGS_zeta, out->AGS_zeta,   mode);
@@ -657,6 +675,9 @@ void hydro_gradient_calc(void)
 #endif
 #ifdef RT_COMPGRAD_EDDINGTON_TENSOR
                 for(k2=0;k2<N_RT_FREQ_BINS;k2++) {SphP[i].Gradients.Rad_E_gamma_ET[k2][k] = 0;}
+#endif
+#ifdef M1RT_ORDER2
+                for(k2=0;k2<N_RT_FREQ_BINS;k2++) {SphP[i].Gradients.Rad_E_density[k2][k] = 0; SphP[i].Gradients.Rad_FN[k2][k] = 0;}
 #endif
             }
         }
@@ -1083,6 +1104,9 @@ void hydro_gradient_calc(void)
 #ifdef RT_COMPGRAD_EDDINGTON_TENSOR
             for(k=0;k<N_RT_FREQ_BINS;k++) {construct_gradient(GasGradDataPasser[i].Gradients_Rad_E_gamma[k],i);}
 #endif
+#ifdef M1RT_ORDER2
+            for(k=0;k<N_RT_FREQ_BINS;k++) {construct_gradient(SphP[i].Gradients.Rad_E_density[k],i); construct_gradient(SphP[i].Gradients.Rad_FN[k],i);}
+#endif
 
             /* now the gradients are calculated: below are simply useful operations on the results */
 #ifdef DO_DENSITY_AROUND_STAR_PARTICLES
@@ -1273,6 +1297,13 @@ void hydro_gradient_calc(void)
 #endif
 #if defined(TURB_DIFF_METALS) && !defined(TURB_DIFF_METALS_LOWORDER)
             for(k1=0;k1<NUM_METAL_SPECIES;k1++) {local_slopelimiter(SphP[i].Gradients.Metallicity[k1],GasGradDataPasser[i].Maxima.Metallicity[k1],GasGradDataPasser[i].Minima.Metallicity[k1],a_limiter,h_lim,DMAX(stol,stol_diffusion), 1,d_max,P[i].Metallicity[k1]);}
+#endif
+#ifdef M1RT_ORDER2 /* slope limiters for the reconstructed radiation quantities: GIZMO's standard limiter for E_r (Ni+2025, Sec. 2.3), a strict (minmod-like) one for f in [0,1] */
+            for(k1=0;k1<N_RT_FREQ_BINS;k1++)
+            {
+                local_slopelimiter(SphP[i].Gradients.Rad_E_density[k1],GasGradDataPasser[i].Maxima.Rad_E_density[k1],GasGradDataPasser[i].Minima.Rad_E_density[k1],a_limiter,h_lim,DMAX(stol,stol_diffusion), 1,d_max, SphP[i].Rad_E_gamma_Pred[k1]*SphP[i].Density/P[i].Mass);
+                local_slopelimiter(SphP[i].Gradients.Rad_FN[k1],GasGradDataPasser[i].Maxima.Rad_FN[k1],GasGradDataPasser[i].Minima.Rad_FN[k1],DMAX(1.,a_limiter),DMAX(h_lim,d_max),0, 1,d_max, SphP[i].Rad_FN_Pred[k1]);
+            }
 #endif
 #if defined(RT_COMPGRAD_EDDINGTON_TENSOR) && !defined(RT_EVOLVE_FLUX)
             for(k1=0;k1<N_RT_FREQ_BINS;k1++)
@@ -1903,6 +1934,21 @@ int GasGrad_evaluate(int target, int mode, int *exportflag, int *exportnodecount
                         if(swap_to_j) {MINMAX_CHECK(-dn[k],GasGradDataPasser[j].Minima.Rad_E_gamma[k],GasGradDataPasser[j].Maxima.Rad_E_gamma[k]);}
                     }
 #endif
+#ifdef M1RT_ORDER2
+                    double d_m1rt_E[N_RT_FREQ_BINS], d_m1rt_FN[N_RT_FREQ_BINS];
+                    {
+                        double V_i_inv_m1 = 1/V_i, V_j_inv_m1 = SphP[j].Density/P[j].Mass;
+                        for(k = 0; k < N_RT_FREQ_BINS; k++)
+                        {
+                            d_m1rt_E[k] = SphP[j].Rad_E_gamma_Pred[k]*V_j_inv_m1 - local.GQuant.Rad_E_density[k]*V_i_inv_m1;
+                            MINMAX_CHECK(d_m1rt_E[k],out.Minima.Rad_E_density[k],out.Maxima.Rad_E_density[k]);
+                            if(swap_to_j) {MINMAX_CHECK(-d_m1rt_E[k],GasGradDataPasser[j].Minima.Rad_E_density[k],GasGradDataPasser[j].Maxima.Rad_E_density[k]);}
+                            d_m1rt_FN[k] = SphP[j].Rad_FN_Pred[k] - local.GQuant.Rad_FN[k];
+                            MINMAX_CHECK(d_m1rt_FN[k],out.Minima.Rad_FN[k],out.Maxima.Rad_FN[k]);
+                            if(swap_to_j) {MINMAX_CHECK(-d_m1rt_FN[k],GasGradDataPasser[j].Minima.Rad_FN[k],GasGradDataPasser[j].Maxima.Rad_FN[k]);}
+                        }
+                    }
+#endif
                     /* end of difference and slope-limiter (min/max) block */
                     /* ------------------------------------------------------------------------------------------------ */
 
@@ -1989,6 +2035,9 @@ int GasGrad_evaluate(int target, int mode, int *exportflag, int *exportnodecount
                             	int k_et; for(k_et=0;k_et<6;k_et++) out.Gradients[k].Rad_E_gamma_ET[k2][k_et] += wk_xyz_i * dnET[k2][k_et];
                             }
 #endif
+#ifdef M1RT_ORDER2
+                            for(k2=0;k2<N_RT_FREQ_BINS;k2++) {out.Gradients[k].Rad_E_density[k2] += wk_xyz_i * d_m1rt_E[k2]; out.Gradients[k].Rad_FN[k2] += wk_xyz_i * d_m1rt_FN[k2];}
+#endif
                         }
                     }
 
@@ -2044,6 +2093,9 @@ int GasGrad_evaluate(int target, int mode, int *exportflag, int *exportnodecount
 									}
 								}
                             }
+#endif
+#ifdef M1RT_ORDER2
+                            for(k2=0;k2<N_RT_FREQ_BINS;k2++) {SphP[j].Gradients.Rad_E_density[k2][k] += wk_xyz_j * d_m1rt_E[k2]; SphP[j].Gradients.Rad_FN[k2][k] += wk_xyz_j * d_m1rt_FN[k2];}
 #endif
                         }
                     }

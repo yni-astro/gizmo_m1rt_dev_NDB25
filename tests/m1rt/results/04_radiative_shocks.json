@@ -1,0 +1,89 @@
+{
+  "test": "04_radiative_shocks",
+  "passed": true,
+  "checks": [
+    {
+      "name": "sub: |T2 / T2(Rankine-Hugoniot) - 1|  (T2_RH = 886 K)",
+      "value": 0.03469631714162558,
+      "threshold": "< 0.1",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "sub: |T_rad/T_gas - 1| downstream",
+      "value": 2.3767480276992714e-05,
+      "threshold": "< 0.05",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "sub: T_- / T2 (subcritical)",
+      "value": 0.40071409673375663,
+      "threshold": "< 0.5",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "sub: max T_gas / T2 (spike)",
+      "value": 1.1926302315141186,
+      "threshold": "> 1.1",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "sub: |total energy change|",
+      "value": 7.331653584552456e-05,
+      "threshold": "< 0.001",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "super: T_- / T2 (supercritical)",
+      "value": 0.9289349289386755,
+      "threshold": "> 0.8",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "super: max T_gas / T2 (spike)",
+      "value": 1.5285672870008347,
+      "threshold": "> 1.2",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "super: |T_rad/T_gas - 1| downstream",
+      "value": 0.0007587234496331252,
+      "threshold": "< 0.05",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "super: |total energy change|",
+      "value": 1.360233386615839e-05,
+      "threshold": "< 0.001",
+      "passed": true,
+      "comment": ""
+    }
+  ],
+  "extra": {
+    "subcritical": {
+      "T2": 854.8436397416929,
+      "T_minus": 342.5478969476893,
+      "T_max": 1019.5123679735069,
+      "trad_over_tgas_down": 0.999976232519723,
+      "x_shock": 4472199572.391475,
+      "dE": 7.331653584552456e-05
+    },
+    "supercritical": {
+      "T2": 4590.173907551903,
+      "T_minus": 4263.972872627889,
+      "T_max": 7016.389676728632,
+      "trad_over_tgas_down": 0.9992412765503669,
+      "x_shock": 1349602166.6100671,
+      "dE": -1.360233386615839e-05
+    },
+    "T2_rankine_hugoniot_sub": 885.5696449954519
+  },
+  "date": "2026-12-04 11:54:35"
+}

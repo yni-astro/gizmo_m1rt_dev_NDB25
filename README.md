@@ -1,3 +1,22 @@
+## This branch: the `M1RT_ORDER2` radiation-hydrodynamics module
+
+This is a development branch of the legacy C version of GIZMO (based on public GIZMO `c70c760`). It adds the
+`M1RT_ORDER2` module: second-order M1 radiation transport for the MFM solver, implicit radiation-matter coupling
+including the O(v/c) terms, radiation subcycling and free-surface radiation outflow. The equations, the method, the
+options and the test results are in [`docs/M1RT_MODULE.md`](docs/M1RT_MODULE.md), and the test problems in
+[`tests/m1rt/`](tests/m1rt/).
+
+If you use the module, please cite:
+
+* Ni, Y., Deng, H., & Bai, X.-N. 2025, ApJ, 995, 96, *Radiation Hydrodynamics of Self-gravitating Protoplanetary
+  Disks. I. Direct Formation of Gas Giants via Disk Fragmentation*
+  ([SciX](https://scixplorer.org/abs/2025ApJ...995...96N/abstract))
+* Ni, Y., Deng, H., & Bai, X.-N. 2026, submitted to ApJ, *Radiation Hydrodynamics of Self-gravitating Protoplanetary
+  Disks. II. Accretion, Migration, Spin, and Internal Structure of GI Fragments*
+  ([arXiv:2609.37984](https://arxiv.org/abs/2609.37984))
+
+---
+
 Welcome!
 
 This is **GIZMO**: a flexible, multi-method multi-physics code. The code solves the fluid using Lagrangian mesh-free finite-volume Godunov methods (or SPH, or fixed-grid Eulerian methods), and self-gravity with fast hybrid PM-Tree methods and fully-adaptive resolution. Other physics include: magnetic fields (ideal and non-ideal), radiation-hydrodynamics, anisotropic conduction and viscosity, sub-grid turbulent diffusion, radiative cooling, cosmological integration, sink particles, dust-gas mixtures, cosmic rays, degenerate equations of state, galaxy/star/black hole formation and feedback, self-interacting and scalar-field dark matter, on-the-fly structure finding, and more. 

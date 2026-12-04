@@ -133,6 +133,9 @@ int rt_get_source_luminosity(int i, int mode, double *lum)
 /***********************************************************************************************************/
 double rt_kappa(int i, int k_freq)
 {
+#if defined(M1RT_ORDER2) /* grey thermal band of the M1RT_ORDER2 module: total extinction = flux-mean absorption + scattering (see rt_m1_order2.c) */
+    if(k_freq==RT_FREQ_BIN_DISK_GAS) {return rt_kappa_R(i,k_freq) + rt_kappa_scatter(i,k_freq);}
+#endif
 
 #if defined(RT_OPACITY_FROM_EXPLICIT_GRAINS)
 #ifdef GRAIN_RDI_TESTPROBLEM_LIVE_RADIATION_INJECTION /* special test problem implementation */
@@ -231,6 +234,9 @@ double rt_kappa(int i, int k_freq)
 /***********************************************************************************************************/
 double rt_absorb_frac_albedo(int i, int k_freq)
 {
+#if defined(M1RT_ORDER2)
+    if(k_freq==RT_FREQ_BIN_DISK_GAS) {double ka=rt_kappa_R(i,k_freq), ks=rt_kappa_scatter(i,k_freq); return (ka+ks > 0) ? ka/(ka+ks) : 1;}
+#endif
 #if defined(RT_OPACITY_FROM_EXPLICIT_GRAINS) && defined(RT_GENERIC_USER_FREQ)
     if(k_freq==RT_FREQ_BIN_GENERIC_USER_FREQ) {return DMAX(1.e-6, DMIN(1.0 - 1.e-6, All.Grain_Absorbed_Fraction_vs_Total_Extinction));}
 #endif
@@ -521,6 +527,9 @@ void rt_define_effective_frequencies_in_bands(void)
 #ifdef RT_GENERIC_USER_FREQ
     k=RT_FREQ_BIN_GENERIC_USER_FREQ; rhd_bins_nu_min_ev[k]=0; rhd_bins_nu_max_ev[k]=MAX_REAL_NUMBER;
 #endif
+#ifdef RT_DISK_GAS
+    k=RT_FREQ_BIN_DISK_GAS; rhd_bins_nu_min_ev[k]=0; rhd_bins_nu_max_ev[k]=MAX_REAL_NUMBER; /* grey: frequency-integrated */
+#endif
 #ifdef GALSF_FB_FIRE_RT_LONGRANGE
     k=RT_FREQ_BIN_FIRE_UV; rhd_bins_nu_min_ev[k]=3.444; rhd_bins_nu_max_ev[k]=13.6;
     k=RT_FREQ_BIN_FIRE_OPT; rhd_bins_nu_min_ev[k]=0.365; rhd_bins_nu_max_ev[k]=3.444;
@@ -589,6 +598,17 @@ void rt_eddington_update_calculation(int j)
 {
 #ifdef RT_OTVET
     return; /* eddington tensor is calculated elsewhere [in the gravity subroutine]: don't mess with it here! */
+#endif
+#if defined(RT_M1) && defined(M1RT_ORDER2)
+    /* M1RT_ORDER2: same M1 closure (or D=I/3 with M1RT_EDDINGTON_APPROXIMATION) as used inside the implicit coupling update,
+       evaluated from the conserved moments; the full physical range 0<=f<=1 is allowed */
+    {int k_freq, k; double ET_tmp[6], V_j_inv = SphP[j].Density / P[j].Mass;
+    for(k_freq=0;k_freq<N_RT_FREQ_BINS;k_freq++)
+    {
+        m1rt_eddington_tensor_from_moments(SphP[j].Rad_E_gamma[k_freq]*V_j_inv, SphP[j].Rad_Flux[k_freq][0]*V_j_inv, SphP[j].Rad_Flux[k_freq][1]*V_j_inv, SphP[j].Rad_Flux[k_freq][2]*V_j_inv, ET_tmp);
+        for(k=0;k<6;k++) {SphP[j].ET[k_freq][k] = ET_tmp[k];}
+    }}
+    return;
 #endif
 #ifdef RT_M1
     /* calculate the eddington tensor with the M1 closure */
@@ -665,6 +685,7 @@ double return_flux_limiter(int target, int k_freq)
 
 
 
+#if !defined(M1RT_ORDER2) /* the M1RT_ORDER2 module has its own implicit radiation-matter update (radiation/rt_m1_order2.c) */
 /***********************************************************************************************************/
 /*
   routine which does the drift/kick operations on radiation quantities. separated here because we use a non-trivial
@@ -967,6 +988,7 @@ void rt_update_driftkick(int i, double dt_entr, int mode)
 #endif    
 #endif
 }
+#endif /* !defined(M1RT_ORDER2) */
 
 
 
@@ -1035,6 +1057,7 @@ double background_isrf_cmb_Teff(){
 
 
 #ifdef RADTRANSFER
+#if !defined(M1RT_ORDER2) /* the M1RT_ORDER2 module has its own initialization (radiation/rt_m1_order2.c) */
 /***********************************************************************************************************/
 /* this function initializes some of the variables we need */
 /***********************************************************************************************************/
@@ -1143,6 +1166,7 @@ void rt_set_simple_inits(int RestartFlag)
         }
     }
 }
+#endif /* !defined(M1RT_ORDER2) */
 #endif
 
 

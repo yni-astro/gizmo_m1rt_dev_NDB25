@@ -205,7 +205,7 @@ void drift_particle(int i, integertime time1)
             
             SphP[i].Density *= exp(-divv_fac);
             double etmp = SphP[i].InternalEnergyPred + SphP[i].DtInternalEnergy * dt_entr;
-#if defined(RADTRANSFER) && defined(RT_EVOLVE_ENERGY) /* block here to deal with tricky cases where radiation energy density is -much- larger than thermal */ 
+#if defined(RADTRANSFER) && defined(RT_EVOLVE_ENERGY) && !defined(M1RT_ORDER2) /* block here to deal with tricky cases where radiation energy density is -much- larger than thermal [not used with M1RT_ORDER2, see kicks.c] */ 
             int kfreq; double erad_tot=0,tot_e_min=0,enew=0,int_e_min=0,dErad=0,rsol_fac=C_LIGHT_CODE_REDUCED/C_LIGHT_CODE; for(kfreq=0;kfreq<N_RT_FREQ_BINS;kfreq++) {erad_tot+=SphP[i].Rad_E_gamma_Pred[kfreq];}
             if(erad_tot > 0)
             {

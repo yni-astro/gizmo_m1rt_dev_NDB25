@@ -1,0 +1,54 @@
+{
+  "test": "07_free_surface",
+  "passed": true,
+  "checks": [
+    {
+      "name": "interior: |mean covered solid angle / 4pi - 1|",
+      "value": 0.024179979162481935,
+      "threshold": "< 0.05",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "interior: max open solid angle / pi (closed: < 0.1)",
+      "value": 0.09671991664993015,
+      "threshold": "< 0.1",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "surface: min open solid angle / pi (open: > 0.1)",
+      "value": 0.1711284072231251,
+      "threshold": "> 0.1",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "surface: min outward normal component n_z * sign(z)",
+      "value": 1.0,
+      "threshold": "> 0.95",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "E_r(total) after 2 crossing times / initial",
+      "value": 0.17283907437979953,
+      "threshold": "< 0.8",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "surface: min outward flux F_z * sign(z) / (c E)",
+      "value": 0.9999999999999998,
+      "threshold": "> 0",
+      "passed": true,
+      "comment": ""
+    }
+  ],
+  "extra": {
+    "mean_interior_omega_over_pi": 3.9032800833500723,
+    "surface_open_omega_over_pi_mean": 0.17112840722312636,
+    "Etot_ratio": 0.17283907437979953
+  },
+  "date": "2026-12-04 04:21:28"
+}

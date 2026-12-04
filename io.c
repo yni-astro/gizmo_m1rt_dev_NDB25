@@ -1472,7 +1472,11 @@ void fill_write_buffer(enum iofields blocknr, int *startindex, int pc, int type)
             for(n = 0; n < pc; pindex++)
                 if(P[pindex].Type == type)
                 {
+#if defined(M1RT_ORDER2) /* M1RT_ORDER2 convention (same as for READ_RT_FROM_IC): physical radiation energy DENSITY E_phys = (c~/c) E_r */
+                    for(k=0;k<N_RT_FREQ_BINS;k++) {fp[k] = (MyOutputFloat) (SphP[pindex].Rad_E_gamma_Pred[k] * (SphP[pindex].Density*All.cf_a3inv/P[pindex].Mass) / M1RT_E_INFLATION);}
+#else
                     for(k=0;k<N_RT_FREQ_BINS;k++) {fp[k] = (MyOutputFloat) SphP[pindex].Rad_E_gamma[k];}
+#endif
                     fp += N_RT_FREQ_BINS;
                     n++;
                 }
@@ -1544,6 +1548,29 @@ void fill_write_buffer(enum iofields blocknr, int *startindex, int pc, int type)
                 {
                     for(k=0;k<6;k++) {int kf; for(kf=0;kf<N_RT_FREQ_BINS;kf++) {fp[N_RT_FREQ_BINS*k + kf] = (MyOutputFloat) SphP[pindex].ET[kf][k];}}
                     fp += 6*N_RT_FREQ_BINS;
+                    n++;
+                }
+#endif
+            break;
+
+        case IO_RT_SOLIDANGLE: /* EDGEOUTFLOW: total solid angle covered by the faces of a cell [~4pi in the interior] */
+#if defined(EDGEOUTFLOW)
+            for(n = 0; n < pc; pindex++)
+                if(P[pindex].Type == type)
+                {
+                    *fp++ = (MyOutputFloat) SphP[pindex].SolidAngleSum_Around_Cell;
+                    n++;
+                }
+#endif
+            break;
+
+        case IO_RT_SOLIDANGLE_NORMAL: /* EDGEOUTFLOW: unit vector pointing into the uncovered solid angle */
+#if defined(EDGEOUTFLOW)
+            for(n = 0; n < pc; pindex++)
+                if(P[pindex].Type == type)
+                {
+                    for(k=0;k<3;k++) {fp[k] = (MyOutputFloat) SphP[pindex].SolidAngle_Normal_Out[k];}
+                    fp += 3;
                     n++;
                 }
 #endif
@@ -2006,6 +2033,14 @@ int get_bytes_per_blockelement(enum iofields blocknr, int mode)
 #endif
             break;
 
+        case IO_RT_SOLIDANGLE:
+            if(mode) {bytes_per_blockelement = sizeof(MyInputFloat);} else {bytes_per_blockelement = sizeof(MyOutputFloat);}
+            break;
+
+        case IO_RT_SOLIDANGLE_NORMAL:
+            if(mode) {bytes_per_blockelement = 3 * sizeof(MyInputFloat);} else {bytes_per_blockelement = 3 * sizeof(MyOutputFloat);}
+            break;
+
 
         case IO_Z:
 #ifdef METALS
@@ -2282,6 +2317,14 @@ int get_values_per_blockelement(enum iofields blocknr)
 #endif
             break;
 
+        case IO_RT_SOLIDANGLE:
+            values = 1;
+            break;
+
+        case IO_RT_SOLIDANGLE_NORMAL:
+            values = 3;
+            break;
+
         case IO_RAD_FLUX:
 #ifdef RADTRANSFER
             values = (3*N_RT_FREQ_BINS);
@@ -2445,6 +2488,8 @@ long get_particles_in_block(enum iofields blocknr, int *typelist)
         case IO_DUST_TEMP:
         case IO_RAD_FLUX:
         case IO_EDDINGTON_TENSOR:
+        case IO_RT_SOLIDANGLE:
+        case IO_RT_SOLIDANGLE_NORMAL:
         case IO_U:
         case IO_RHO:
         case IO_NE:
@@ -3144,6 +3189,13 @@ int blockpresent(enum iofields blocknr)
 #endif
             break;
 
+        case IO_RT_SOLIDANGLE:
+        case IO_RT_SOLIDANGLE_NORMAL:
+#if defined(EDGEOUTFLOW)
+            return 1;
+#endif
+            break;
+
         case IO_SOFT:
 #if defined(OUTPUT_SOFTENING)
             return 1;
@@ -3560,6 +3612,12 @@ void get_Tab_IO_Label(enum iofields blocknr, char *label)
         case IO_EDDINGTON_TENSOR:
             strncpy(label, "ET", 4);
             break;
+        case IO_RT_SOLIDANGLE:
+            strncpy(label, "SANG", 4);
+            break;
+        case IO_RT_SOLIDANGLE_NORMAL:
+            strncpy(label, "SANN", 4);
+            break;
         case IO_SOFT:
             strncpy(label, "SOFT", 4);
             break;
@@ -3972,6 +4030,12 @@ void get_dataset_name(enum iofields blocknr, char *buf)
             break;
         case IO_EDDINGTON_TENSOR:
             strcpy(buf, "EddingtonTensor");
+            break;
+        case IO_RT_SOLIDANGLE:
+            strcpy(buf, "RT_SolidAngleCovered");
+            break;
+        case IO_RT_SOLIDANGLE_NORMAL:
+            strcpy(buf, "RT_FreeSurfaceNormal");
             break;
         case IO_SOFT:
             strcpy(buf, "Softening_KernelRadius");
@@ -4597,6 +4661,13 @@ void write_header_attributes_in_hdf5(hid_t handle)
 
     hdf5_dataspace=H5Screate(H5S_SCALAR); hdf5_attribute=H5Acreate(handle,"Effective_Kernel_NeighborNumber",H5T_NATIVE_DOUBLE,hdf5_dataspace,H5P_DEFAULT);
     H5Awrite(hdf5_attribute,H5T_NATIVE_DOUBLE,&All.DesNumNgb); H5Aclose(hdf5_attribute); H5Sclose(hdf5_dataspace);
+
+#ifdef M1RT_ORDER2 /* record the radiation I/O convention: PhotonEnergy = physical energy density, PhotonFluxDensity = physical flux (both code units) */
+    {double dvar=RT_SPEEDOFLIGHT_REDUCTION; hdf5_dataspace=H5Screate(H5S_SCALAR); hdf5_attribute=H5Acreate(handle,"M1RT_ReducedSpeedOfLight_Fraction",H5T_NATIVE_DOUBLE,hdf5_dataspace,H5P_DEFAULT);
+        H5Awrite(hdf5_attribute,H5T_NATIVE_DOUBLE,&dvar); H5Aclose(hdf5_attribute); H5Sclose(hdf5_dataspace);}
+    {int ivar=1; hdf5_dataspace=H5Screate(H5S_SCALAR); hdf5_attribute=H5Acreate(handle,"M1RT_PhotonEnergy_Is_Physical_Energy_Density",H5T_NATIVE_INT,hdf5_dataspace,H5P_DEFAULT);
+        H5Awrite(hdf5_attribute,H5T_NATIVE_INT,&ivar); H5Aclose(hdf5_attribute); H5Sclose(hdf5_dataspace);}
+#endif
 
 #ifdef SUBFIND
     hdf5_dataspace=H5Screate(H5S_SCALAR); hdf5_attribute=H5Acreate(handle,"Subfind_FOFLink_NeighborNumber",H5T_NATIVE_INT,hdf5_dataspace,H5P_DEFAULT);

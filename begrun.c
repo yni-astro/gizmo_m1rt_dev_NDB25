@@ -286,6 +286,9 @@ void begrun(void)
         All.MaxRMSDisplacementFac = all.MaxRMSDisplacementFac;
 
         All.ErrTolForceAcc = all.ErrTolForceAcc;
+#ifdef RT_SUBCYCLING
+        All.N_RT_Subcycles = all.N_RT_Subcycles;
+#endif
         All.NumFilesPerSnapshot = all.NumFilesPerSnapshot;
         All.NumFilesWrittenInParallel = all.NumFilesWrittenInParallel;
         All.TreeDomainUpdateFrequency = all.TreeDomainUpdateFrequency;
@@ -543,6 +546,13 @@ void set_units(void)
     double meanweight = 4.0 / (1 + 3 * HYDROGEN_MASSFRAC); /* assumes fully-atomic otherwise */
 #ifdef COOL_LOW_TEMPERATURES
     meanweight = 1. / ( HYDROGEN_MASSFRAC*0.5 + (1-HYDROGEN_MASSFRAC)/4. + 1./(16.+12.)); /* assumes fully-molecular if low-temp cooling enabled */
+#endif
+#ifdef M1RT_ORDER2
+    meanweight = M1RT_MEAN_MOLECULAR_WEIGHT; /* the radiation-matter coupling of M1RT_ORDER2 uses this mean molecular weight */
+    if(All.ComovingIntegrationOn) {if(ThisTask==0) {printf("M1RT_ORDER2 is not implemented for cosmological (comoving) integration. Aborting.\n");} endrun(8124);}
+#ifdef RT_SUBCYCLING
+    if(All.N_RT_Subcycles < 1) {if(ThisTask==0) {printf("N_RT_Subcycles must be >= 1 (set to %d). Aborting.\n",All.N_RT_Subcycles);} endrun(8125);}
+#endif
 #endif
     All.MinEgySpec = All.MinGasTemp / (meanweight * (GAMMA_DEFAULT-1) * U_TO_TEMP_UNITS);
 
@@ -1795,6 +1805,50 @@ void read_parameter_file(char *fname)
         id[nt++] = REAL;
 #endif
 
+#ifdef M1RT_ORDER2 /* grey power-law opacity of the M1RT_ORDER2 thermal band: kappa = kappa_0 (rho/rho_ref)^a (T/T_ref)^b [cgs] */
+        strcpy(tag[nt], "M1RT_Kappa_Absorption");
+        addr[nt] = &All.M1RT_Kappa_Absorption;
+        id[nt++] = REAL;
+
+        strcpy(tag[nt], "M1RT_Kappa_Scattering");
+        addr[nt] = &All.M1RT_Kappa_Scattering;
+        id[nt++] = REAL;
+
+        strcpy(tag[nt], "M1RT_Kappa_Density_Ref");
+        addr[nt] = &All.M1RT_Kappa_Density_Ref;
+        id[nt++] = REAL;
+
+        strcpy(tag[nt], "M1RT_Kappa_Density_Index");
+        addr[nt] = &All.M1RT_Kappa_Density_Index;
+        id[nt++] = REAL;
+
+        strcpy(tag[nt], "M1RT_Kappa_Temperature_Ref");
+        addr[nt] = &All.M1RT_Kappa_Temperature_Ref;
+        id[nt++] = REAL;
+
+        strcpy(tag[nt], "M1RT_Kappa_Temperature_Index");
+        addr[nt] = &All.M1RT_Kappa_Temperature_Index;
+        id[nt++] = REAL;
+#endif
+
+#ifdef RT_SUBCYCLING
+        strcpy(tag[nt], "N_RT_Subcycles");
+        addr[nt] = &All.N_RT_Subcycles;
+        id[nt++] = INT;
+#endif
+
+#ifdef M1RT_FIXED_RADIATION_BOUNDARY
+        strcpy(tag[nt], "M1RT_BoundaryParticle_MaxID");
+        addr[nt] = &All.M1RT_BoundaryParticle_MaxID;
+        id[nt++] = INT;
+#endif
+
+#ifdef EDGEOUTFLOW
+        strcpy(tag[nt], "EdgeOutflow_MinOpenSolidAngle");
+        addr[nt] = &All.EdgeOutflow_MinOpenSolidAngle;
+        id[nt++] = REAL;
+#endif
+
 #ifdef RT_ISRF_BACKGROUND
 	strcpy(tag[nt], "InterstellarRadiationFieldStrength");
 	strcpy(alternate_tag[nt], "ISRF");
@@ -2258,6 +2312,18 @@ void read_parameter_file(char *fname)
                 if(strcmp("BiniX",tag[i])==0) {*((double *)addr[i])=1.e-10; printf("Tag %s (%s) not set in parameter file: defaulting =%g (assuming units of Gauss), typical for cosmological FIRE simulations starting around z=100 \n",tag[i],alternate_tag[i],All.BiniX); continue;}
                 if(strcmp("BiniY",tag[i])==0) {*((double *)addr[i])=1.e-10; printf("Tag %s (%s) not set in parameter file: defaulting =%g (assuming units of Gauss), typical for cosmological FIRE simulations starting around z=100 \n",tag[i],alternate_tag[i],All.BiniY); continue;}
                 if(strcmp("BiniZ",tag[i])==0) {*((double *)addr[i])=1.e-10; printf("Tag %s (%s) not set in parameter file: defaulting =%g (assuming units of Gauss), typical for cosmological FIRE simulations starting around z=100 \n",tag[i],alternate_tag[i],All.BiniZ); continue;}
+#endif
+#if defined(M1RT_ORDER2)
+                if(strcmp("M1RT_Kappa_Density_Ref",tag[i])==0) {*((double *)addr[i])=1.0; printf("Tag %s not set in parameter file: defaulting to %g (g/cm^3; irrelevant unless M1RT_Kappa_Density_Index is set) \n",tag[i],All.M1RT_Kappa_Density_Ref); continue;}
+                if(strcmp("M1RT_Kappa_Density_Index",tag[i])==0) {*((double *)addr[i])=0.0; printf("Tag %s not set in parameter file: defaulting to %g (opacity independent of density) \n",tag[i],All.M1RT_Kappa_Density_Index); continue;}
+                if(strcmp("M1RT_Kappa_Temperature_Ref",tag[i])==0) {*((double *)addr[i])=1.0; printf("Tag %s not set in parameter file: defaulting to %g (K; irrelevant unless M1RT_Kappa_Temperature_Index is set) \n",tag[i],All.M1RT_Kappa_Temperature_Ref); continue;}
+                if(strcmp("M1RT_Kappa_Temperature_Index",tag[i])==0) {*((double *)addr[i])=0.0; printf("Tag %s not set in parameter file: defaulting to %g (opacity independent of temperature) \n",tag[i],All.M1RT_Kappa_Temperature_Index); continue;}
+#endif
+#if defined(RT_SUBCYCLING)
+                if(strcmp("N_RT_Subcycles",tag[i])==0) {*((int *)addr[i])=1; printf("Tag %s not set in parameter file: defaulting to %d radiation substep per gas step (the standard scheme) \n",tag[i],All.N_RT_Subcycles); continue;}
+#endif
+#if defined(EDGEOUTFLOW)
+                if(strcmp("EdgeOutflow_MinOpenSolidAngle",tag[i])==0) {*((double *)addr[i])=0.1; printf("Tag %s not set in parameter file: defaulting to %g (in units of pi) \n",tag[i],All.EdgeOutflow_MinOpenSolidAngle); continue;}
 #endif
 #if defined(RT_ISRF_BACKGROUND)
                 if(strcmp("InterstellarRadiationFieldStrength",tag[i])==0) {*((double *)addr[i])=1.0; printf("Tag %s (%s) not set in parameter file: defaulting to assuming Solar neighborhood (Draine) background radiation field (=%g) \n",tag[i],alternate_tag[i],All.InterstellarRadiationFieldStrength); continue;}

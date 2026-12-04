@@ -327,7 +327,7 @@ void do_the_kick(int i, integertime tstart, integertime tend, integertime tcurre
                 }}
 #endif
 
-#ifdef RADTRANSFER /* block here to deal with tricky cases where radiation energy density is -much- larger than thermal, re-distribute the energy that would have taken us negative in gas back into radiation */
+#if defined(RADTRANSFER) && !defined(M1RT_ORDER2) /* block here to deal with tricky cases where radiation energy density is -much- larger than thermal, re-distribute the energy that would have taken us negative in gas back into radiation [not used with M1RT_ORDER2, whose implicit radiation-matter update is conservative and uses a different normalization of E_r] */
             int kfreq; double erad_tot=0,emin=0,enew=0,demin=0,dErad=0,rsol_fac=C_LIGHT_CODE_REDUCED/C_LIGHT_CODE;  for(kfreq=0;kfreq<N_RT_FREQ_BINS;kfreq++) {erad_tot+=SphP[i].Rad_E_gamma[kfreq];}
             if(erad_tot > 0) // do some checks if this helps or hurts (identical setup in predict) - seems relatively ok for now, in new form
             {
@@ -452,6 +452,9 @@ void set_predicted_quantities_for_extra_physics(int i)
 #if defined(RT_EVOLVE_FLUX)
             for(k=0;k<3;k++) SphP[i].Rad_Flux_Pred[kf][k] = SphP[i].Rad_Flux[kf][k];
 #endif
+#if defined(M1RT_ORDER2)
+            SphP[i].Rad_FN_Pred[kf] = SphP[i].Rad_FN[kf];
+#endif
         }
         rt_eddington_update_calculation(i);
 #endif
@@ -544,7 +547,11 @@ void do_kick_for_extra_physics(int i, integertime tstart, integertime tend, doub
 #endif
     
 #ifdef RADTRANSFER
+#ifdef RT_SUBCYCLING
+    rt_update_driftkick(i, dt_entr / All.N_RT_Subcycles, 0); /* outer half-kicks = first/last half radiation substeps (dt_sub/2); the intermediate substeps are in radiation/rt_subcycling.c. N_RT_Subcycles=1 is the standard scheme */
+#else
     rt_update_driftkick(i,dt_entr,0);
+#endif
 #ifdef GRAIN_RDI_TESTPROBLEM_LIVE_RADIATION_INJECTION
     if(P[i].Pos[2] > DMIN(19., DMAX(1.1*All.Time*C_LIGHT_CODE_REDUCED, DMIN(18.*boxSize_X + (All.Vertical_Grain_Accel*All.Dust_to_Gas_Mass_Ratio - All.Vertical_Gravity_Strength)*All.Time*All.Time/2., 19.)))) {for(j=0;j<N_RT_FREQ_BINS;j++) {SphP[i].Rad_E_gamma[j]*=0.5; SphP[i].Rad_E_gamma_Pred[j]*=0.5;
 #ifdef RT_EVOLVE_FLUX

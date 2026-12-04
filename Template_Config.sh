@@ -414,6 +414,20 @@
 #RT_REPROCESS_INJECTED_PHOTONS          # re-process photon energy while doing the discrete injection operation conserving photon energy, put only the un-absorbed component of the current band into that band, putting the rest in its "donation" bin (ionizing->optical, all others->IR). This would happen anyway during the routine for resolved absorption, but this may more realistically handle situations where e.g. your dust destruction front is at totally unresolved scales and you don't want to spuriously ionize stuff on larger scales. Assume isotropic re-radiation, so inject only energy for the donated bin and not net flux/momentum. follows STARFORGE methods (Grudic+ arXiv:2010.11254) - cite this
 #RT_BH_ANGLEWEIGHT_PHOTON_INJECTION     # uses a solid-angle as opposed to simple kernel weight (requires extra passes) for depositing radiation from sinks/BHs when the direct deposition is used. also ensures the sink uses a 2-way search to ensure overlapping diffuse gas gets radiation. cite Grudic+ arXiv:2010.11254
 #RT_ISRF_BACKGROUND=1                   # include Draine 1978 ISRF for photoelectric heating (appropriate for solar circle, must be re-scaled for different environments); rescaled by a constant normalization given by this constant, if defined
+## ----------------------------------------------------------------------------------------------------
+# ----------- M1RT_ORDER2: M1 radiation-hydrodynamics module of Ni, Deng & Bai (2025, ApJ 995, 96) + 2026 extensions (see docs/M1RT_MODULE.md; cite Ni+2025 if used)
+#               one grey thermal band (RT_DISK_GAS, set automatically) with power-law opacities (parameters M1RT_Kappa_*); requires RT_M1 and HYDRO_MESHLESS_FINITE_MASS
+## ----------------------------------------------------------------------------------------------------
+#M1RT_ORDER2                            # HLL/GLF M1 transport with piecewise-linear reconstruction of (E_r, f) on MFM faces + implicit O(v/c) radiation-matter coupling (energy+momentum exchange, conserving total E and p in each update). sets RT_DISABLE_RAD_PRESSURE and RT_SOURCES=0
+#M1RT_USE_HLL_RIEMANNSOLVER             # use the HLL Riemann solver with the M1 eigenvalues (recommended); otherwise global Lax-Friedrichs (GLF)
+#M1RT_PIECEWISE_CONSTANT                # first-order transport (no reconstruction of E_r and f at faces): for comparison/tests only
+#M1RT_SLOPE_LIMITER_TOLERANCE=0        # pair-wise face limiter of the radiation reconstruction (default = SLOPE_LIMITER_TOLERANCE = 1, GIZMO standard, ~2nd order on smooth problems). 0 = strict (face values between cell value and pair mid-point; most robust at sharp fronts, ~N^-1.4 on smooth problems). 2 = aggressive
+#M1RT_MEAN_MOLECULAR_WEIGHT=(2.33)      # mean molecular weight used for T=(gamma-1) mu m_p u/k_B in the radiation-matter coupling (default: 4/(3+5X)~0.588)
+#READ_RT_FROM_IC                        # read the radiation energy density (PhotonEnergy) and flux (PhotonFluxDensity), physical, from the ICs; otherwise radiation starts in LTE with the gas (E=aT^4, F=0)
+#RT_SUBCYCLING                          # advance the radiation with N_RT_Subcycles (parameter) transport+source substeps per gas step, in a radiation-only loop; N_RT_Subcycles=1 is the standard scheme
+#EDGEOUTFLOW                            # free-surface radiation outflow through the solid angle not covered by the face cones of a cell (Ni+2025 Sec. 2.5); 3D only
+#M1RT_EDDINGTON_APPROXIMATION           # replace the M1 closure by the isotropic Eddington tensor D=I/3 (non-equilibrium diffusion; e.g. Lowrie & Edwards 2008 shock tests)
+#M1RT_FIXED_RADIATION_BOUNDARY          # gas cells with ID <= M1RT_BoundaryParticle_MaxID (parameter) keep the radiation state of the ICs (e.g. injected beams)
 ####################################################################################################
 
 

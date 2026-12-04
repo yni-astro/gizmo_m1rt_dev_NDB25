@@ -466,7 +466,7 @@ void empty_read_buffer(enum iofields blocknr, int offset, int pc, int type)
             break;
 
         case IO_RAD_FLUX:
-#if defined(RADTRANSFER) && defined(OUTPUT_RT_RAD_FLUX) && defined(RT_EVOLVE_FLUX)
+#if defined(RADTRANSFER) && (defined(OUTPUT_RT_RAD_FLUX) || defined(READ_RT_FROM_IC)) && defined(RT_EVOLVE_FLUX)
             for(n = 0; n < pc; n++) {
                 for(k=0;k<3;k++) {int kf; for(kf=0;kf<N_RT_FREQ_BINS;kf++) {SphP[offset + n].Rad_Flux_Pred[kf][k] = fp[N_RT_FREQ_BINS*k + kf];}} // will be corrected back into proper 'conserved variable' code units in rt_set_simple_inits subroutine later
                 fp += 3*N_RT_FREQ_BINS;
@@ -481,6 +481,10 @@ void empty_read_buffer(enum iofields blocknr, int offset, int pc, int type)
                 fp += 6*N_RT_FREQ_BINS;
             }
 #endif
+            break;
+
+        case IO_RT_SOLIDANGLE: /* EDGEOUTFLOW diagnostics: never read (skipped above) */
+        case IO_RT_SOLIDANGLE_NORMAL:
             break;
 
             
@@ -916,6 +920,10 @@ void read_file(char *fname, int readTask, int lastTask)
 #ifdef INPUT_READ_HSML
                    && blocknr != IO_HSML
 #endif
+#ifdef READ_RT_FROM_IC /* M1RT_ORDER2: read the radiation energy density and flux (physical, code units) from the ICs */
+                   && blocknr != IO_RADGAMMA
+                   && blocknr != IO_RAD_FLUX
+#endif
 #ifdef EOS_CARRIES_TEMPERATURE
                    && blocknr != IO_EOSTEMP
 #endif
@@ -998,6 +1006,7 @@ void read_file(char *fname, int readTask, int lastTask)
 #if !(defined(OUTPUT_EDDINGTON_TENSOR) && defined(RADTRANSFER))
             if(RestartFlag == 2 && blocknr == IO_EDDINGTON_TENSOR) {continue;}
 #endif
+            if(blocknr == IO_RT_SOLIDANGLE || blocknr == IO_RT_SOLIDANGLE_NORMAL) {continue;} /* diagnostic outputs of EDGEOUTFLOW: recomputed on the fly, never read */
 
 #if !defined(EOS_CARRIES_TEMPERATURE)
             if(RestartFlag == 2 && blocknr == IO_EOSTEMP) {continue;}

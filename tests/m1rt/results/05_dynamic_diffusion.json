@@ -1,0 +1,82 @@
+{
+  "test": "05_dynamic_diffusion",
+  "passed": true,
+  "checks": [
+    {
+      "name": "t=4: |peak position - (10 + v t)| / dx",
+      "value": 0.5000203295819574,
+      "threshold": "< 1.0001",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "t=4: |peak value / exact - 1|",
+      "value": 4.824568741756963e-05,
+      "threshold": "< 0.02",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "t=4: max |log10(E/E_exact)| where E_exact > 1e-4 peak",
+      "value": 0.05374399379845764,
+      "threshold": "< 0.1",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "t=8: |peak position - (10 + v t)| / dx",
+      "value": 0.5000561526512683,
+      "threshold": "< 1.0001",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "t=8: |peak value / exact - 1|",
+      "value": 0.0009260879265373667,
+      "threshold": "< 0.02",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "t=8: max |log10(E/E_exact)| where E_exact > 1e-4 peak",
+      "value": 0.0664236554661639,
+      "threshold": "< 0.1",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "t=16: |peak position - (10 + v t)| / dx",
+      "value": 0.5001518639687674,
+      "threshold": "< 1.0001",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "t=16: |peak value / exact - 1|",
+      "value": 0.0014363110328332596,
+      "threshold": "< 0.02",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "t=16: max |log10(E/E_exact)| where E_exact > 1e-4 peak",
+      "value": 0.053534571366822936,
+      "threshold": "< 0.1",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "max |v - v0| (gas velocity stays uniform)",
+      "value": 3.518718118766806e-06,
+      "threshold": "< 0.001",
+      "passed": true,
+      "comment": ""
+    }
+  ],
+  "extra": {
+    "D": 0.008333333333333333,
+    "c_code": 100.0,
+    "max_dv": 3.518718118766806e-06
+  },
+  "date": "2026-12-04 04:31:54"
+}

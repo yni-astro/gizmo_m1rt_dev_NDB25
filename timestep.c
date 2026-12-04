@@ -684,6 +684,9 @@ integertime get_timestep(int p,		/*!< particle index */
                 /* now consider the (simpler) CFL-type condition required for advective solvers like M1 or intensity/ray integrators */
 #if defined(RT_M1) || defined(RT_LOCALRAYGRID)
                 dt_courant = All.CourantFac * (L_particle*All.cf_atime) / C_LIGHT_CODE_REDUCED; /* courant-type criterion, using the reduced speed of light */
+#ifdef RT_SUBCYCLING
+                dt_courant *= All.N_RT_Subcycles; /* the radiation is advanced with N_RT_Subcycles substeps per gas step: the Courant condition applies to the substep */
+#endif
                 if(dt_courant < dt_rad) {dt_rad = dt_courant;}
 #endif // explicit advective-type solver check
 

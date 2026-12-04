@@ -1,0 +1,71 @@
+{
+  "test": "01_coupling",
+  "passed": true,
+  "checks": [
+    {
+      "name": "hot start: max |rho u/exact - 1| for t >= 1e-11 s",
+      "value": 0.08931300846066059,
+      "threshold": "< 0.1",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "hot start: max |rho u/exact - 1| for t >= 2e-10 s",
+      "value": 0.005361913683589625,
+      "threshold": "< 0.01",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "hot start: max |rho u/exact - 1| for t >= 1e-08 s",
+      "value": 0.00015717501845924353,
+      "threshold": "< 0.001",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "hot start: total energy conservation",
+      "value": 1.1714407222029877e-11,
+      "threshold": "< 1e-10",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "cold start: max |rho u/exact - 1| for t >= 1e-11 s",
+      "value": 2.2750690426009967e-06,
+      "threshold": "< 0.1",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "cold start: max |rho u/exact - 1| for t >= 2e-10 s",
+      "value": 2.2750690426009967e-06,
+      "threshold": "< 0.01",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "cold start: max |rho u/exact - 1| for t >= 1e-08 s",
+      "value": 2.2750690426009967e-06,
+      "threshold": "< 0.001",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "cold start: total energy conservation",
+      "value": 1.1726397630695828e-11,
+      "threshold": "< 1e-10",
+      "passed": true,
+      "comment": ""
+    },
+    {
+      "name": "hot start: error(dt)/error(dt/8) at 1e-11<t<1e-10 s (first order: ~8)",
+      "value": 6.785298502110756,
+      "threshold": "> 4",
+      "passed": true,
+      "comment": ""
+    }
+  ],
+  "extra": {},
+  "date": "2026-12-04 04:19:31"
+}

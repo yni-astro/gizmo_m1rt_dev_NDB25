@@ -570,6 +570,24 @@ OPT     += -DDISABLE_ALIGNED_ALLOC -DCHIMES_USE_DOUBLE_PRECISION #
 endif
 
 #----------------------------
+## macOS (Apple silicon or Intel) with GSL/HDF5/OpenMPI from Homebrew; set HOMEBREW_PREFIX if not /opt/homebrew
+ifeq ($(SYSTYPE),"Homebrew")
+HOMEBREW_PREFIX ?= /opt/homebrew
+CC       =  mpicc
+CXX      =  mpicxx
+FC       =  $(CC)
+OPTIMIZE = -O2 -g -Wall -Wno-unused-but-set-variable -Wno-unused-variable -Wno-unknown-pragmas
+GSL_INCL = -I$(HOMEBREW_PREFIX)/include
+GSL_LIBS = -L$(HOMEBREW_PREFIX)/lib
+FFTW_INCL= -I$(HOMEBREW_PREFIX)/include
+FFTW_LIBS= -L$(HOMEBREW_PREFIX)/lib
+HDF5INCL = -I$(HOMEBREW_PREFIX)/include -DH5_USE_16_API
+HDF5LIB  = -L$(HOMEBREW_PREFIX)/lib -lhdf5 -lz
+MPICHLIB =
+OPT     += -DUSE_MPI_IN_PLACE -DDISABLE_ALIGNED_ALLOC
+endif
+
+#----------------------------
 ifeq ($(SYSTYPE),"PopOS")
 CC       =  mpicc
 CXX      =  mpiccxx
@@ -1357,7 +1375,10 @@ RHD_OBJS =  radiation/rt_utilities.o \
 			radiation/rt_CGmethod.o \
 			radiation/rt_source_injection.o \
 			radiation/rt_chem.o \
-			radiation/rt_cooling.o
+			radiation/rt_cooling.o \
+			radiation/rt_m1_order2.o \
+			radiation/rt_subcycling.o \
+			radiation/rt_free_surface.o
 
 FOF_OBJS =	structure/fof.o \
 			structure/subfind/subfind.o \
@@ -1406,6 +1427,8 @@ INCL    += 	allvars.h \
 			structure/subfind/subfind.h \
 			cooling/cooling.h \
 			nuclear/nuclear_network.h \
+			radiation/rt_riemann.h \
+			hydro/compute_finitevol_faces.h \
 			Makefile
 
 
